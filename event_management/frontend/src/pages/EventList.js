@@ -1,44 +1,54 @@
-import React, { useState, useEffect } from 'react';
-import { fetchEvents } from '../api'; // your API helper
+import React, { useEffect, useState } from 'react';
+import { fetchEvents } from '../api';
+import { Link } from 'react-router-dom';
 
 export default function EventList() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await fetchEvents();
-        if (!cancelled) setEvents(data);
-      } catch (err) {
-        if (!cancelled) setError(err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchEvents();
+      setEvents(data || []);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
     }
+  }
 
+  useEffect(() => {
     load();
+  }, []);
 
-    // cleanup in case the component unmounts before the fetch finishes
-    return () => { cancelled = true; };
-  }, []); // empty dependency array → run once on mount
-
-  if (loading) return <div>Loading…</div>;
-  if (error) return <div>Error: {String(error)}</div>;
+  if (loading) return <div>Loading events…</div>;
+  if (error) return <div className="error">Error loading events: {error.message || JSON.stringify(error)}</div>;
 
   return (
     <div>
       <h1>Upcoming Events</h1>
-      <ul>
-        {events.map(ev => (
-          <li key={ev.id}>
-            <strong>{ev.title}</strong> — {new Date(ev.start_time).toLocaleString()}
-            <div>Seats available: {ev.seats_available}</div>
+      <div style={{ marginBottom: 12 }}>
+        <button onClick={load}>Refresh</button>
+      </div>
+
+      {events.length === 0 && <div className="small">No upcoming events.</div>}
+
+      <ul className="event-list">
+        {events.map((ev) => (
+          <li key={ev.id} className="event-card">
+            <div>
+              <Link to={`/events/${ev.id}`}><strong>{ev.title}</strong></Link>
+              <div className="meta">{new Date(ev.start_time).toLocaleString()} — ${ev.price_cents / 100}</div>
+              <div className="small">Seats available: {ev.seats_available}</div>
+            </div>
+            <div>
+              <Link to={`/events/${ev.id}`}>
+                <button>View & Book</button>
+              </Link>
+            </div>
           </li>
         ))}
       </ul>
