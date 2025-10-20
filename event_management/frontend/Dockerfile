@@ -1,17 +1,7 @@
-# frontend/Dockerfile (CRA-ready)
-FROM node:18-alpine AS builder
+FROM node:18-alpine
 WORKDIR /app
-
-# copy package files first for cached installs
-COPY package*.json ./ 
-
-# for npm >=7 you can use --include=dev for explicitness
+COPY package.json package-lock.json ./
 RUN npm install
-
-# copy rest of the source
 COPY . .
-
 EXPOSE 3000
-
-CMD ["node", "App.js"]
-
+CMD ["npm", "start"]
